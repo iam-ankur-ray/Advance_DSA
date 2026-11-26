@@ -5,7 +5,7 @@ import java.util.Stack;
 public class NearestSmallerElement {
 
     public static void main(String[] args) {
-        int[] A = {4, 5, 2, 10, 8};
+        int[] A = {34,35,27,42,5,28,39,20,28};
         int[] ans = nearestSmaller(A);
         for(int i : ans){
             System.out.print(i + " ");
