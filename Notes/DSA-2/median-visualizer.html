@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Median of Two Sorted Arrays — Visualizer</title>
+  <style>
+    :root { color-scheme: light; --ink:#172033; --muted:#667085; --line:#dce3ed; --paper:#f5f7fb; --blue:#2457c5; --blue-pale:#eaf0ff; --green:#147d55; --green-pale:#e8f7f0; --amber:#9a5b00; --amber-pale:#fff4dc; --red:#a33333; }
+    * { box-sizing:border-box }
+    body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif }
+    main { max-width:1050px; margin:0 auto; padding:32px 20px 60px }
+    h1 { margin:0 0 6px; font-size:clamp(1.6rem,4vw,2.25rem); line-height:1.15 }
+    h2 { font-size:1.08rem; margin:0 0 12px }
+    p { margin:6px 0 14px }
+    .intro,.panel { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; box-shadow:0 3px 14px #17203308 }
+    .intro { margin-bottom:16px }
+    .controls { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin-top:16px }
+    label { display:grid; gap:5px; font-weight:650; font-size:.9rem }
+    select,button { font:inherit; border:1px solid #bac5d5; border-radius:8px; padding:9px 12px; background:#fff; color:var(--ink) }
+    button { cursor:pointer; font-weight:650 }
+    button.primary { background:var(--blue); color:white; border-color:var(--blue) }
+    button:disabled { opacity:.45; cursor:not-allowed }
+    .case-desc { color:var(--muted); font-size:.92rem }
+    .layout { display:grid; grid-template-columns:1.1fr .9fr; gap:16px; margin-top:16px }
+    .wide { grid-column:1/-1 }
+    .arrays { display:grid; gap:12px }
+    .array-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+    .array-name { min-width:112px; font-weight:700 }
+    .cells { display:flex; flex-wrap:wrap; gap:5px }
+    .cell { min-width:38px; padding:7px 9px; border:1px solid var(--line); border-radius:7px; text-align:center; background:#f9fafc; position:relative; font-variant-numeric:tabular-nums }
+    .cell.left-edge { background:var(--blue-pale); border-color:#9bb5fa }
+    .cell.right-edge { background:var(--amber-pale); border-color:#eacb8e }
+    .cell.pivot { outline:2px solid var(--green); outline-offset:1px }
+    .cell small { display:block; font-size:.65rem; color:var(--muted); line-height:1.1 }
+    .legend { color:var(--muted); font-size:.83rem; margin:12px 0 0 }
+    .metrics { display:grid; grid-template-columns:repeat(2,1fr); gap:8px }
+    .metric { background:#f7f9fc; border:1px solid var(--line); border-radius:9px; padding:10px }
+    .metric span { display:block; color:var(--muted); font-size:.78rem }
+    .metric strong { font-size:1.02rem; font-variant-numeric:tabular-nums }
+    .decision { padding:12px 14px; border-radius:9px; background:var(--blue-pale); border-left:4px solid var(--blue); margin-top:12px }
+    .decision.good { background:var(--green-pale); border-color:var(--green) }
+    .decision.move { background:var(--amber-pale); border-color:#d08a12 }
+    .trace { display:grid; gap:8px; margin:0; padding:0; list-style:none }
+    .trace li { display:flex; gap:10px; align-items:flex-start; padding:9px 10px; background:#f8f9fc; border:1px solid var(--line); border-radius:8px }
+    .trace .num { flex:none; width:23px; height:23px; display:grid; place-items:center; border-radius:50%; background:#e8edf5; font-size:.78rem; font-weight:700 }
+    code { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:.92em }
+    .history { width:100%; border-collapse:collapse; font-size:.86rem }
+    .history th,.history td { text-align:left; border-bottom:1px solid var(--line); padding:8px 7px; vertical-align:top }
+    .history th { color:var(--muted); font-size:.78rem }
+    .history tr.active { background:var(--blue-pale) }
+    .empty { color:var(--muted); padding:14px 0 }
+    .note { color:var(--muted); font-size:.86rem }
+    @media(max-width:720px) { .layout { grid-template-columns:1fr } .wide { grid-column:auto } main { padding:20px 12px 40px } .panel,.intro { padding:15px } }
+  </style>
+</head>
+<body>
+<main>
+  <section class="intro">
+    <h1>Median of Two Sorted Arrays</h1>
+    <p>Step through the binary search. Watch how the partition moves, which helper is called, and why each branch changes <code>low</code> or <code>high</code>.</p>
+    <div class="controls">
+      <label>Example
+        <select id="caseSelect">
+          <option value="odd">Odd total: [5, 7] and [6]</option>
+          <option value="even">Even total: [1, 2] and [3, 4]</option>
+          <option value="negative">Negative median: [-8, -3] and [-2, 4]</option>
+          <option value="swap">Array roles swap: [2, 3, 7] and [1]</option>
+          <option value="large">Larger arrays (7 and 9): [1, 2, 3, 4, 5, 6, 7] and [8, 9, 10, 11, 12, 13, 14, 15, 16]</option>
+          <option value="edge">Partition at array edge: [] and [2, 9]</option>
+        </select>
+      </label>
+      <button id="reset">Reset</button><button id="prev">← Previous</button><button id="next" class="primary">Next step →</button>
+    </div>
+    <div class="case-desc" id="caseDesc"></div>
+  </section>
+
+  <div class="layout">
+    <section class="panel">
+      <h2>Arrays and current split</h2>
+      <div class="arrays" id="arrays"></div>
+      <p class="legend">Blue cells are on the left side of a split; amber cells are on its right. The outlined cells sit beside the split.</p>
+    </section>
+    <section class="panel">
+      <h2>Current search state</h2>
+      <div class="metrics" id="metrics"></div>
+      <div class="decision" id="decision"></div>
+    </section>
+    <section class="panel wide">
+      <h2>Helper call trace for this step</h2>
+      <ol class="trace" id="trace"></ol>
+      <p class="note">These are sequential method calls, not nested loops. Each helper answers one small question and returns to <code>median()</code>.</p>
+    </section>
+    <section class="panel wide">
+      <h2>Iterations so far</h2>
+      <div id="history"></div>
+    </section>
+  </div>
+</main>
+<script>
+  const cases = {
+    odd: { a:[5,7], b:[6], text:'Three values total. The median is the single middle value.' },
+    even: { a:[1,2], b:[3,4], text:'Four values total. The two middle values are averaged, then floored.' },
+    negative: { a:[-8,-3], b:[-2,4], text:'The middle values are -3 and -2. Their average is -2.5, whose floor is -3.' },
+    swap: { a:[2,3,7], b:[1], text:'The input arrays swap roles internally so binary search always uses the shorter array.' },
+    large: { a:[1,2,3,4,5,6,7], b:[8,9,10,11,12,13,14,15,16], text:'Seven values in one array and nine in the other. The smaller-array partition moves 3 → 5 → 6 → 7 across four iterations. The arrays do not overlap, so the search moves right each time until the split is valid. Median = 8.' },
+    edge: { a:[], b:[2,9], text:'An empty array is valid; sentinel boundary values let the same partition checks work.' }
+  };
+  let steps = [], stepIndex = -1, sourceCase;
+  const $ = id => document.getElementById(id);
+
+  function simulate(data) {
+    let first = [...data.a], second = [...data.b], swapped = false;
+    if (first.length > second.length) { [first, second] = [second, first]; swapped = true; }
+    const smallName = swapped ? 'second input (now smallerArray)' : 'first input (smallerArray)';
+    const largeName = swapped ? 'first input (now largerArray)' : 'second input (largerArray)';
+    const total = first.length + second.length;
+    const result = [];
+    if (!total) return result;
+    let low = 0, high = first.length;
+    const leftSize = Math.floor((total + 1) / 2);
+    let guard = 0;
+    while (low <= high && guard++ < 20) {
+      const beforeLow = low, beforeHigh = high;
+      const takeSmall = Math.floor(low + (high - low) / 2);
+      const takeLarge = leftSize - takeSmall;
+      const sl = takeSmall === 0 ? -Infinity : first[takeSmall - 1];
+      const sr = takeSmall === first.length ? Infinity : first[takeSmall];
+      const ll = takeLarge === 0 ? -Infinity : second[takeLarge - 1];
+      const lr = takeLarge === second.length ? Infinity : second[takeLarge];
+      const valid = sl <= lr && ll <= sr;
+      const trace = [
+        `median(): binary-search ${smallName}; ${swapped ? 'the arrays were swapped because the first input was longer.' : 'the first input is already the shorter array.'}`,
+        `leftValue(smallerArray, ${takeSmall}) → ${fmt(sl)}; rightValue(smallerArray, ${takeSmall}) → ${fmt(sr)}`,
+        `leftValue(largerArray, ${takeLarge}) → ${fmt(ll)}; rightValue(largerArray, ${takeLarge}) → ${fmt(lr)}`,
+        `isValidPartition(...) → ${valid}: ${fmt(sl)} ≤ ${fmt(lr)} and ${fmt(ll)} ≤ ${fmt(sr)}.`
+      ];
+      let action, answer = null;
+      if (valid) {
+        trace.push('medianFromPartition(...): choose the middle value(s) from the partition edges.');
+        const leftMax = Math.max(sl,ll);
+        if (total % 2) { answer = leftMax; trace.push(`Odd total: largest on left = ${fmt(leftMax)}.`); }
+        else {
+          const rightMin = Math.min(sr,lr), sum = leftMax + rightMin;
+          answer = Math.floor(sum / 2);
+          trace.push(`Even total: middle values ${fmt(leftMax)} and ${fmt(rightMin)}; floor(${sum} / 2) = ${answer}.`);
+        }
+        action = `Valid split. Median = ${answer}.`;
+      } else if (sl > lr) {
+        action = `Too many values from smallerArray on the left: high = ${takeSmall} - 1 = ${takeSmall-1}.`;
+        trace.push(`tooManyValuesFromSmaller(${fmt(sl)}, ${fmt(lr)}) → true. Move left; high becomes ${takeSmall-1}.`);
+        high = takeSmall - 1;
+      } else {
+        action = `Too few values from smallerArray on the left: low = ${takeSmall} + 1 = ${takeSmall+1}.`;
+        trace.push(`tooManyValuesFromSmaller(${fmt(sl)}, ${fmt(lr)}) → false. Move right; low becomes ${takeSmall+1}.`);
+        low = takeSmall + 1;
+      }
+      result.push({low:beforeLow, high:beforeHigh, takeSmall,takeLarge,sl,sr,ll,lr,valid,action,answer,trace,small:first,large:second,smallName,largeName});
+      if (valid) break;
+    }
+    return result;
+  }
+  function fmt(v) { return v === Infinity ? '+∞' : v === -Infinity ? '−∞' : String(v); }
+  function cellHtml(value,index,take, len) {
+    let cls = index < take ? 'left-edge' : 'right-edge';
+    let label = '';
+    if (index === take-1) { cls += ' pivot'; label = 'left edge'; }
+    if (index === take) { cls += ' pivot'; label = 'right edge'; }
+    return `<span class="cell ${cls}">${value}<small>${label || '&nbsp;'}</small></span>`;
+  }
+  function render() {
+    $('caseDesc').textContent = sourceCase.text;
+    $('prev').disabled = stepIndex <= 0;
+    $('next').disabled = stepIndex >= steps.length - 1;
+    if (!steps.length) {
+      $('arrays').innerHTML = '<div class="empty">Both arrays are empty; this problem does not define a median for that input.</div>';
+      $('metrics').innerHTML = ''; $('decision').textContent = 'No partition to search.';
+      $('trace').innerHTML = ''; $('history').innerHTML = ''; return;
+    }
+    const s = steps[Math.max(stepIndex,0)];
+    $('arrays').innerHTML = [
+      `<div class="array-row"><span class="array-name">smallerArray</span><div class="cells">${s.small.length ? s.small.map((v,i)=>cellHtml(v,i,s.takeSmall,s.small.length)).join('') : '<span class="empty">[]</span>'}</div></div>`,
+      `<div class="array-row"><span class="array-name">largerArray</span><div class="cells">${s.large.length ? s.large.map((v,i)=>cellHtml(v,i,s.takeLarge,s.large.length)).join('') : '<span class="empty">[]</span>'}</div></div>`
+    ].join('');
+    $('metrics').innerHTML = [
+      ['Search range before check',`low=${s.low}, high=${s.high}`],['Values taken from smallerArray',s.takeSmall],['Values taken from largerArray',s.takeLarge],
+      ['Edges: smallerArray',`${fmt(s.sl)} | ${fmt(s.sr)}`],['Edges: largerArray',`${fmt(s.ll)} | ${fmt(s.lr)}`],['Iteration',`${stepIndex+1} of ${steps.length}`]
+    ].map(([k,v])=>`<div class="metric"><span>${k}</span><strong>${v}</strong></div>`).join('');
+    $('decision').className = 'decision '+(s.valid?'good':'move'); $('decision').textContent = s.action;
+    $('trace').innerHTML = s.trace.map((line,i)=>`<li><span class="num">${i+1}</span><span>${line.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('`','')}</span></li>`).join('');
+    $('history').innerHTML = `<div style="overflow-x:auto"><table class="history"><thead><tr><th>#</th><th>low…high</th><th>take smaller / larger</th><th>Partition check</th><th>Result</th></tr></thead><tbody>${steps.slice(0,stepIndex+1).map((x,i)=>`<tr class="${i===stepIndex?'active':''}"><td>${i+1}</td><td>${x.low}…${x.high}</td><td>${x.takeSmall} / ${x.takeLarge}</td><td>${fmt(x.sl)} ≤ ${fmt(x.lr)} and ${fmt(x.ll)} ≤ ${fmt(x.sr)}: ${x.valid?'valid':'not valid'}</td><td>${x.action}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  function loadCase() { sourceCase=cases[$('caseSelect').value]; steps=simulate(sourceCase); stepIndex=steps.length?0:-1; render(); }
+  $('caseSelect').addEventListener('change',loadCase);
+  $('reset').addEventListener('click',loadCase);
+  $('prev').addEventListener('click',()=>{if(stepIndex>0){stepIndex--;render();}});
+  $('next').addEventListener('click',()=>{if(stepIndex<steps.length-1){stepIndex++;render();}});
+  loadCase();
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tower of Hanoi — Recursion Dry Run</title>
+<style>
+  :root { color-scheme: light; --ink:#182230; --muted:#5b6574; --line:#d9e0e8; --panel:#f5f7fa; --blue:#2459a9; --green:#18794e; --orange:#a85b08; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#eef2f7; color:var(--ink); font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { margin:0 0 6px; font-size:clamp(24px,4vw,34px); }
+  .sub { margin:0 0 20px; color:var(--muted); }
+  .toolbar,.panel { background:white; border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
+  label { font-weight:650; }
+  select,button { font:inherit; border:1px solid #b9c4d2; border-radius:9px; padding:9px 12px; background:white; color:var(--ink); }
+  button { cursor:pointer; font-weight:650; }
+  button.primary { background:var(--blue); color:white; border-color:var(--blue); }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  .status { margin-left:auto; color:var(--muted); font-size:13px; }
+  .grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,.9fr); gap:16px; }
+  .panel h2 { font-size:18px; margin:0 0 12px; }
+  .array-note { color:var(--muted); font-size:13px; margin-top:-5px; }
+  .array { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  .array th,.array td { border:1px solid var(--line); text-align:center; padding:7px 5px; }
+  .array th { background:var(--panel); }
+  .array td { height:34px; }
+  .array tr.changed td { background:#e4f5ec; font-weight:700; }
+  .array tr.next td { outline:2px solid #e8a23b; outline-offset:-2px; }
+  .empty { color:#98a2b3; }
+  .callbox { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:12px; min-height:84px; }
+  .event-type { display:inline-block; border-radius:6px; padding:2px 7px; font-size:12px; font-weight:750; margin-bottom:5px; }
+  .enter { background:#dceafe; color:#17478b; } .write { background:#dff5e9; color:#12633e; } .base { background:#fff0d9; color:#854707; } .return { background:#e9e7f8; color:#51439b; } .create { background:#fce5f0; color:#92345e; }
+  .event-title { font-weight:750; font-size:17px; }
+  .event-detail { color:var(--muted); margin-top:4px; }
+  .stack { display:flex; flex-direction:column-reverse; gap:6px; margin-top:12px; }
+  .frame { border:1px solid var(--line); border-left:4px solid #7a9bd0; border-radius:8px; padding:7px 10px; background:white; font:13px ui-monospace,SFMono-Regular,Consolas,monospace; }
+  .frame.active { border-left-color:var(--orange); background:#fff7e9; }
+  .timeline { max-height:480px; overflow:auto; border:1px solid var(--line); border-radius:10px; }
+  .timeline button { display:block; width:100%; border:0; border-radius:0; border-bottom:1px solid var(--line); text-align:left; padding:9px 11px; font-size:13px; }
+  .timeline button:last-child { border-bottom:0; }
+  .timeline button.selected { background:#e7efff; box-shadow:inset 4px 0 var(--blue); }
+  .timeline small { display:block; color:var(--muted); }
+  .explain { margin-top:16px; background:#fff8e9; border:1px solid #f0d7a4; padding:13px 15px; border-radius:10px; }
+  code { background:#f0f2f5; padding:1px 4px; border-radius:4px; }
+  @media(max-width:780px) { .grid { grid-template-columns:1fr; } .status { width:100%; margin-left:0; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tower of Hanoi: recursion dry run</h1>
+  <p class="sub">Step through every recursive call, return, and write to <code>ans</code>. Start with A = 2 to keep the call sequence easy to follow.</p>
+  <div class="toolbar">
+    <label for="n">Number of disks (A)</label>
+    <select id="n"><option value="1">1 disk</option><option value="2" selected>2 disks</option><option value="3">3 disks</option><option value="4">4 disks</option></select>
+    <button id="reset">Reset</button>
+    <button id="prev">← Previous</button>
+    <button id="next" class="primary">Next step →</button>
+    <button id="play">Play all</button>
+    <span class="status" id="status"></span>
+  </div>
+  <div class="grid">
+    <section class="panel">
+      <h2>1. The <code>ans</code> array</h2>
+      <p class="array-note" id="arrayNote"></p>
+      <table class="array" id="array"></table>
+      <div class="explain" id="arrayExplain"></div>
+    </section>
+    <section class="panel">
+      <h2>2. Current event</h2>
+      <div class="callbox">
+        <span id="eventType" class="event-type create">START</span>
+        <div class="event-title" id="eventTitle"></div>
+        <div class="event-detail" id="eventDetail"></div>
+      </div>
+      <h2 style="margin-top:18px">Active recursion stack</h2>
+      <p class="array-note">The currently running call is at the bottom of this stack view.</p>
+      <div class="stack" id="stack"></div>
+    </section>
+  </div>
+  <section class="panel" style="margin-top:16px">
+    <h2>3. Full event timeline</h2>
+    <p class="array-note">Select any event to jump directly to it. Calls appear before their child calls; array writes happen between the two recursive calls.</p>
+    <div class="timeline" id="timeline"></div>
+  </section>
+  <div class="explain">
+    <strong>Key idea:</strong> <code>ans</code> is created once in <code>towerOfHanoi</code>, before <code>fillMoves</code> starts. Every recursive call receives the same array reference and the same <code>index</code> holder, so each move is written into the next row. The base case <code>n == 0</code> returns without writing anything.
+  </div>
+</main>
+<script>
+const nSelect = document.getElementById('n');
+const arrayEl = document.getElementById('array');
+const timelineEl = document.getElementById('timeline');
+const stackEl = document.getElementById('stack');
+let events = [], cursor = 0, timer = null;
+
+function build(n) {
+  events = [];
+  const ans = Array.from({length: 2 ** n - 1}, () => [null, null, null]);
+  let nextIndex = 0;
+  const stack = [];
+  const add = (type, title, detail, snapshot, activeStack, writeRow = null) => {
+    events.push({type,title,detail,rows:snapshot.map(r=>r.slice()),stack:activeStack.slice(),writeRow});
+  };
+  add('create','Create ans array',`towerOfHanoi(${n}) calculates size = 2^${n} − 1 = ${ans.length}, then creates an array with ${ans.length} rows and 3 columns. All cells are initially empty.`,ans,stack);
+  add('enter',`Call fillMoves(${n}, 1, 3, 2)`,`The first call starts with source = 1, destination = 3, helper = 2. index[0] starts at 0.`,ans,stack);
+  function fillMoves(k,s,d,i) {
+    const frame = `fillMoves(n=${k}, s=${s}, d=${d}, i=${i})`;
+    stack.push(frame);
+    add('enter',`Enter ${frame}`,`First statement checks whether n == 0. Current index[0] = ${nextIndex}.`,ans,stack);
+    if (k === 0) {
+      add('base','Base case: n == 0',`Return immediately. No row is written; index[0] stays ${nextIndex}.`,ans,stack);
+      stack.pop();
+      add('return',`Return from ${frame}`,'The base-case call finishes.',ans,stack);
+      return;
+    }
+    add('enter',`Recurse left: fillMoves(${k-1}, ${s}, ${i}, ${d})`,`Before moving disk ${k}, first move the top ${k-1} disk(s) from peg ${s} to peg ${i}.`,ans,stack);
+    fillMoves(k-1,s,i,d);
+    const row = nextIndex;
+    ans[row] = [k,s,d];
+    add('write',`Write ans[${row}] = [${k}, ${s}, ${d}]`,`This records moving disk ${k} from peg ${s} to peg ${d}. The row is written now, after the left recursive call returns.`,ans,stack,row);
+    nextIndex++;
+    add('enter',`Recurse right: fillMoves(${k-1}, ${i}, ${d}, ${s})`,`Now move the remaining ${k-1} disk(s) from peg ${i} to peg ${d}. index[0] is now ${nextIndex}.`,ans,stack);
+    fillMoves(k-1,i,d,s);
+    stack.pop();
+    add('return',`Return from ${frame}`,`Both recursive calls are complete for n = ${k}.`,ans,stack);
+  }
+  // The actual initial call is already represented by the explicit event above;
+  // this call creates the complete event sequence.
+  fillMoves(n,1,3,2);
+  add('return','towerOfHanoi returns ans',`All ${ans.length} moves are filled. The completed array is returned to the caller.`,ans,[]);
+  cursor = 0;
+  render();
+}
+function render() {
+  const e = events[cursor];
+  document.getElementById('status').textContent = `Event ${cursor+1} of ${events.length}`;
+  document.getElementById('eventType').textContent = e.type.toUpperCase();
+  document.getElementById('eventType').className = 'event-type ' + e.type;
+  document.getElementById('eventTitle').textContent = e.title;
+  document.getElementById('eventDetail').textContent = e.detail;
+  document.getElementById('arrayNote').textContent = `ans has ${e.rows.length} rows × 3 columns. Row values are [disk, source peg, destination peg].`;
+  arrayEl.innerHTML = '<thead><tr><th>Row</th><th>Disk</th><th>From</th><th>To</th></tr></thead><tbody>' +
+    e.rows.map((r,i)=>`<tr class="${e.writeRow===i?'changed':''} ${r[0]===null?'':''}"><th>${i}</th>${r.map(v=>`<td>${v===null?'<span class="empty">—</span>':v}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  const filled = e.rows.filter(r=>r[0]!==null).length;
+  document.getElementById('arrayExplain').innerHTML = `<strong>At this moment:</strong> ${filled} of ${e.rows.length} moves have been written.<br>` +
+    (e.writeRow!==null ? `The highlighted row is the move just written. After this write, the shared index increases by 1.` :
+    (e.type==='create' ? 'This is before any recursive call; the array exists but has no moves yet.' :
+    'The array is shared by every call. A call does not create a new ans array.'));
+  stackEl.innerHTML = e.stack.length ? e.stack.map((f,i)=>`<div class="frame ${i===e.stack.length-1?'active':''}">${f}</div>`).join('') : '<div class="frame">No active recursive calls</div>';
+  timelineEl.innerHTML = events.map((ev,i)=>`<button data-i="${i}" class="${i===cursor?'selected':''}"><strong>${i+1}. ${ev.title}</strong><small>${ev.type.toUpperCase()} · ${ev.detail}</small></button>`).join('');
+  timelineEl.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{stopPlay();cursor=Number(b.dataset.i);render();}));
+  document.getElementById('prev').disabled = cursor===0;
+  document.getElementById('next').disabled = cursor===events.length-1;
+}
+function stopPlay(){ if(timer){clearInterval(timer);timer=null;} document.getElementById('play').textContent='Play all'; }
+document.getElementById('next').addEventListener('click',()=>{stopPlay();if(cursor<events.length-1){cursor++;render();}});
+document.getElementById('prev').addEventListener('click',()=>{stopPlay();if(cursor>0){cursor--;render();}});
+document.getElementById('reset').addEventListener('click',()=>{stopPlay();build(Number(nSelect.value));});
+nSelect.addEventListener('change',()=>{stopPlay();build(Number(nSelect.value));});
+document.getElementById('play').addEventListener('click',()=>{
+  if(timer){stopPlay();return;}
+  if(cursor>=events.length-1) cursor=0;
+  document.getElementById('play').textContent='Pause';
+  timer=setInterval(()=>{if(cursor>=events.length-1){stopPlay();return;}cursor++;render();document.getElementById('play').textContent='Pause';},900);
+});
+build(2);
+</script>
+</body>
+</html>

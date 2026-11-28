@@ -17,3 +17,11 @@
 - Check whether time complexity is feasible.
 - Rethink the idea/logic if time complexity is not feasible.
 - Code finally once confident enough about feasibility.
+
+## Binary search:
+- 1 target = 1 loop: If you need both first & last index, run two separate while (l <= r) loops.
+- Answer-space template:
+    - Define tight [low, high] (e.g., [max(A), sum(A)] for Painter's Partition; [1, A[n-1] - A[0]] for Aggressive Cows).
+    - Use while (l <= r) with ans = mid inside the feasible branch, then push r = mid - 1 (if minimizing) or l = mid + 1 (if maximizing).
+    - Isolate feasibility in a separate boolean canDo(mid) helper—never mix greedy counting into the binary search loop.
+    - Use long for mid * mid or sums.
