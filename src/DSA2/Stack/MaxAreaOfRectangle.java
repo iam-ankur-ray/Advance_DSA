@@ -26,6 +26,9 @@ public class MaxAreaOfRectangle {
     }
 
     private static int getMaxArea(int[] A){
+        if (A == null || A.length == 0) {
+            return 0;
+        }
         int ans = 0;
         int size = A.length;
         int[] left = new int[size];
@@ -39,35 +42,33 @@ public class MaxAreaOfRectangle {
             if(stl.isEmpty()){
                 left[i] = -1;
             } else {
-                left[i] = A[stl.peek()];
+                left[i] = stl.peek();
             }
 
-            stl.push(A[i]);
+            stl.push(i);
         }
 
         int[] right = new int[size];
         Stack<Integer> str = new Stack<>();
-        for(int i = size - 1; i >=0; i--){
-            while(!str.isEmpty() && A[str.peek()] <= A[i]){
+        for(int i = size - 1; i >= 0; i--){
+            while(!str.isEmpty() && A[str.peek()] >= A[i]){
                 str.pop();
             }
 
             if(str.isEmpty()){
                 right[i] = size;
             } else {
-                right[i] = A[str.peek()];
+                right[i] = str.peek();
             }
 
-            str.push(A[i]);
+            str.push(i);
         }
 
         for(int i = 0; i < size; i++){
             int j = left[i];
             int k = right[i];
 
-            if(k==-1) k = size;
-
-            ans = Math.max(ans, (k-j-1) * A[i]);
+            ans = Math.max(ans, (k - j - 1) * A[i]);
         }
 
         return ans;
