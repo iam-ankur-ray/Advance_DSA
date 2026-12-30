@@ -1,5 +1,7 @@
 package DSA3.baktracking;
 
+import java.util.ArrayList;
+
 public class MaizeMovement {
     static int M;
     static int N;
@@ -50,6 +52,34 @@ public class MaizeMovement {
         }
 
         visited[i][j] = false;
+    }
+
+    private static ArrayList<String> printAllPaths(int i, int j, int A , int B, ArrayList<String> ans, String current){
+        if(i == A -1 && j == B-1){
+            ans.add(current);
+            return ans;
+        }
+
+        if(i < A - 1){
+            current += 'D';
+            printAllPaths(i + 1, j, A, B, ans, current);
+            current = current.substring(0, current.length()-1);
+        }
+
+        if(j < B-1){
+            current += 'R';
+            printAllPaths(i, j+1,A, B, ans, current);
+            current = current.substring(0, current.length()-1);
+        }
+
+        return ans;
+    }
+
+    public static void main(String[] args) {
+        String current = "";
+        ArrayList<String> ans = new ArrayList<>();
+        ans = printAllPaths(0,0,1,2, ans, current);
+        System.out.println(ans);
     }
 
 }
